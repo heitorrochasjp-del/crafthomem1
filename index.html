@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Jogo Minecraft 2D completo com multiplayer">
+    <meta name="theme-color" content="#4CAF50">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Minecraft 2D">
+    <link rel="manifest" href="manifest.json">
+    <title>Minecraft 2D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a1a1a;
+            color: white;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #gameContainer {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        #canvas {
+            display: block;
+            background: #87CEEB;
+            image-rendering: pixelated;
+            cursor: crosshair;
+        }
+
+        #ui {
+            background: #2c2c2c;
+            padding: 8px;
+            border-top: 2px solid #444;
+        }
+
+        #controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        #hotbar {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            max-width: 50%;
+        }
+
+        .hotbar-slot {
+            background: #444;
+            border: 2px solid #666;
+            padding: 4px 8px;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 70px;
+        }
+
+        .hotbar-slot.selected {
+            border-color: #FFD700;
+            background: #555;
+            transform: scale(1.05);
+        }
+
+        #stats {
+            font-size: 10px;
+            color: #00FF00;
+        }
+
+        #healthBar, #hungerBar {
+            display: flex;
+            gap: 2px;
+            margin-top: 3px;
+        }
+
+        .heart, .food {
+            width: 14px;
+            height: 14px;
+            border: 1px solid #000;
+        }
+
+        .heart {
+            background: #FF0000;
+        }
+
+        .heart.empty {
+            background: #400000;
+        }
+
+        .food {
+            background: #FFA500;
+        }
+
+        .food.empty {
+            background: #402800;
+        }
+
+        #mobileControls {
+            display: none;
+            position: fixed;
+            bottom: 90px;
+            width: 100%;
+            padding: 8px;
+            justify-content: space-between;
+            z-index: 100;
+        }
+
+        .control-btn {
+            background: rgba(68, 68, 68, 0.9);
+            border: 2px solid #888;
+            color: white;
+            font-size: 18px;
+            width: 55px;
+            height: 55px;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .control-btn:active {
+            background: rgba(100, 100, 100, 0.9);
+            transform: scale(0.95);
+        }
+
+        .control-btn.action {
+            background: rgba(76, 175, 80, 0.9);
+        }
+
+        .control-btn.action:active {
+            background: rgba(56, 142, 60, 0.9);
+        }
+
+        .control-btn.danger {
+            background: rgba(244, 67, 54, 0.9);
+        }
+
+        .control-btn.danger:active {
+            background: rgba(211, 47, 47, 0.9);
+        }
+
+        .control-group {
+            display: flex;
+            gap: 8px;
+            flex-direction: column;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        #actionButtons {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #4CAF50;
+            border: none;
+            color: white;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: #2c2c2c;
+            padding: 15px;
+            border-radius: 8px;
+            max-width: 95%;
+            max-height: 85%;
+            overflow-y: auto;
+            border: 3px solid #FFD700;
+            margin: 10px;
+        }
+
+        .inventory-section {
+            margin-bottom: 15px;
+        }
+
+        .inventory-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px;
+            margin: 4px 0;
+            background: #3c3c3c;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .craft-recipe {
+            background: #3c3c3c;
+            padding: 8px;
+            margin: 4px 0;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            font-size: 11px;
+        }
+
+        .craft-btn {
+            background: #228B22;
+            padding: 4px 12px;
+            margin-top: 4px;
+        }
+
+        .craft-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: flex;
+            }
+            
+            .hotbar-slot {
+                font-size: 9px;
+                padding: 3px 5px;
+                min-width: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="canvas"></canvas>
+        
+        <div id="ui">
+            <div id="controls">
+                <div id="hotbar"></div>
+                
+                <div id="actionButtons">
+                    <button onclick="game.saveWorld()">💾</button>
+                    <button onclick="game.loadWorld()">📂</button>
+                    <button onclick="game.toggleInventory()">📦</button>
+                    <button onclick="game.toggleMultiplayer()">🌐</button>
+                </div>
+                
+                <div id="stats">
+                    <div id="healthBar"></div>
+                    <div id="hungerBar"></div>
+                    <div id="statsText"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controles Mobile Otimizados -->
+        <div id="mobileControls">
+            <!-- Esquerda: Movimento -->
+            <div class="control-group">
+                <div class="control-row">
+                    <button class="control-btn" ontouchstart="game.setKey('left', true)" ontouchend="game.setKey('left', false)">◄</button>
+                    <button class="control-btn" ontouchstart="game.setKey('right', true)" ontouchend="game.setKey('right', false)">►</button>
+                </div>
+            </div>
+            
+            <!-- Centro: Ações -->
+            <div class="control-group">
+                <div class="control-row">
+                    <button class="control-btn danger" ontouchstart="game.mobileBreak()" ontouchmove="game.mobileBreak(event)">⛏️</button>
+                    <button class="control-btn action" ontouchstart="game.mobilePlace()" ontouchmove="game.mobilePlace(event)">📦</button>
+                </div>
+            </div>
+            
+            <!-- Direita: Pulo, Correr, Comer -->
+            <div class="control-group">
+                <div class="control-row">
+                    <button class="control-btn" ontouchstart="game.setKey('jump', true)" ontouchend="game.setKey('jump', false)">▲</button>
+                    <button class="control-btn" ontouchstart="game.setKey('sprint', true)" ontouchend="game.setKey('sprint', false)">⚡</button>
+                </div>
+                <div class="control-row">
+                    <button class="control-btn action" ontouchstart="game.eatFood()">🍖</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Inventário -->
+    <div id="inventoryModal" class="modal" onclick="game.toggleInventory()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2 style="color: #FFD700; margin-bottom: 10px; font-size: 16px;">📦 INVENTÁRIO</h2>
+            
+            <div class="inventory-section">
+                <h3 style="color: #00FF00; font-size: 13px;">Itens:</h3>
+                <div id="inventoryList"></div>
+            </div>
+            
+            <div class="inventory-section">
+                <h3 style="color: #FFD700; font-size: 13px;">🔨 Receitas:</h3>
+                <div id="craftList"></div>
+            </div>
+            
+            <button onclick="game.toggleInventory()" style="width: 100%; margin-top: 8px;">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal Fornalha -->
+    <div id="furnaceModal" class="modal">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2 style="color: #FFD700; margin-bottom: 10px; font-size: 16px;">🔥 FORNALHA</h2>
+            <div id="furnaceRecipes"></div>
+            <button onclick="game.closeFurnace()" style="width: 100%; margin-top: 8px;">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal Multiplayer -->
+    <div id="multiplayerModal" class="modal">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2 style="color: #FFD700; margin-bottom: 10px; font-size: 16px;">🌐 MULTIPLAYER</h2>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="font-size: 12px;">Nome:</label><br>
+                <input type="text" id="playerName" placeholder="Jogador" style="width: 100%; padding: 6px; margin-top: 4px; background: #3c3c3c; color: white; border: 2px solid #666; border-radius: 4px; font-size: 12px;">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="font-size: 12px;">Código da sala:</label><br>
+                <input type="text" id="roomCode" placeholder="Vazio = criar sala" style="width: 100%; padding: 6px; margin-top: 4px; background: #3c3c3c; color: white; border: 2px solid #666; border-radius: 4px; font-size: 12px;">
+            </div>
+
+            <button onclick="game.connectMultiplayer()" style="width: 100%; margin-bottom: 8px; background: #228B22;">🔗 Conectar</button>
+            <button onclick="game.disconnectMultiplayer()" style="width: 100%; margin-bottom: 8px; background: #8B0000;">❌ Desconectar</button>
+            
+            <div class="inventory-section">
+                <h3 style="color: #00FF00; font-size: 13px;">Jogadores:</h3>
+                <div id="playerList" style="background: #3c3c3c; padding: 8px; border-radius: 4px; font-size: 11px;">Desconectado</div>
+            </div>
+            
+            <button onclick="game.toggleMultiplayer()" style="width: 100%; margin-top: 8px;">Fechar</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script>
+        // Configurações otimizadas
+        const TILE_SIZE = 32;
+        const CHUNK_SIZE = 16;
+        const RENDER_DISTANCE = 2; // Reduzido para performance
+        const GRAVITY = 0.6;
+        const MAX_FALL_SPEED = 10;
+        const JUMP_STRENGTH = 2;
+        const WALK_SPEED = 5;
+        const RUN_SPEED = 8;
+        const PLAYER_WIDTH = 0.6;
+        const PLAYER_HEIGHT = 1.8;
+
+        // Cache de chunks renderizados
+        const chunkCache = new Map();
+        let lastRenderedChunks = [];
+
+        // Tipos de itens (simplificado para performance)
+        const ITEM_TYPES = {
+            1: { name: 'Grama', color: '#7CFC00', type: 'block', placeable: true },
+            2: { name: 'Terra', color: '#8B4513', type: 'block', placeable: true },
+            3: { name: 'Pedra', color: '#808080', type: 'block', placeable: true },
+            4: { name: 'Tronco', color: '#654321', type: 'block', placeable: true },
+            5: { name: 'Folhas', color: '#228B22', type: 'block', placeable: true },
+            6: { name: 'Areia', color: '#F4A460', type: 'block', placeable: true },
+            7: { name: 'Carvão', color: '#2F4F4F', type: 'item', placeable: false },
+            8: { name: 'Ferro', color: '#C0C0C0', type: 'item', placeable: false },
+            9: { name: 'Ouro', color: '#FFD700', type: 'item', placeable: false },
+            10: { name: 'Diamante', color: '#00CED1', type: 'item', placeable: false },
+            11: { name: 'Bedrock', color: '#1C1C1C', type: 'block', placeable: false },
+            12: { name: 'Tábuas', color: '#C19A6B', type: 'block', placeable: true },
+            13: { name: 'Graveto', color: '#8B7355', type: 'item', placeable: false },
+            14: { name: 'Mesa', color: '#8B4513', type: 'block', placeable: true },
+            15: { name: 'Fornalha', color: '#696969', type: 'block', placeable: true },
+            20: { name: 'Picareta Mad.', color: '#8B7355', type: 'tool', damage: 2 },
+            21: { name: 'Picareta Ped.', color: '#808080', type: 'tool', damage: 3 },
+            22: { name: 'Picareta Fer.', color: '#C0C0C0', type: 'tool', damage: 4 },
+            23: { name: 'Machado', color: '#8B7355', type: 'tool', damage: 3 },
+            24: { name: 'Espada Mad.', color: '#8B7355', type: 'weapon', damage: 4 },
+            25: { name: 'Espada Ped.', color: '#808080', type: 'weapon', damage: 6 },
+            26: { name: 'Espada Fer.', color: '#C0C0C0', type: 'weapon', damage: 8 },
+            30: { name: 'Maçã', color: '#FF0000', type: 'food', hunger: 2 },
+            31: { name: 'Carne Crua', color: '#8B4513', type: 'food', hunger: 1 },
+            32: { name: 'Carne Assada', color: '#D2691E', type: 'food', hunger: 4 },
+            33: { name: 'Pão', color: '#F5DEB3', type: 'food', hunger: 3 },
+            34: { name: 'Barra Ferro', color: '#C0C0C0', type: 'item', placeable: false },
+            35: { name: 'Barra Ouro', color: '#FFD700', type: 'item', placeable: false },
+        };
+
+        const RECIPES = [
+            { input: [[4, 1]], output: [12, 4], name: '1 Tronco → 4 Tábuas' },
+            { input: [[12, 2]], output: [13, 4], name: '2 Tábuas → 4 Gravetos' },
+            { input: [[12, 4]], output: [14, 1], name: '4 Tábuas → Mesa' },
+            { input: [[3, 8]], output: [15, 1], name: '8 Pedras → Fornalha' },
+            { input: [[12, 3], [13, 2]], output: [20, 1], name: 'Picareta Madeira' },
+            { input: [[3, 3], [13, 2]], output: [21, 1], name: 'Picareta Pedra' },
+            { input: [[34, 3], [13, 2]], output: [22, 1], name: 'Picareta Ferro' },
+            { input: [[12, 3], [13, 2]], output: [23, 1], name: 'Machado' },
+            { input: [[12, 2], [13, 1]], output: [24, 1], name: 'Espada Madeira' },
+            { input: [[3, 2], [13, 1]], output: [25, 1], name: 'Espada Pedra' },
+            { input: [[34, 2], [13, 1]], output: [26, 1], name: 'Espada Ferro' },
+            { input: [[12, 3]], output: [33, 1], name: '3 Tábuas → Pão' },
+        ];
+
+        const FURNACE_RECIPES = [
+            { input: 8, output: 34, name: 'Ferro → Barra Ferro' },
+            { input: 9, output: 35, name: 'Ouro → Barra Ouro' },
+            { input: 31, output: 32, name: 'Carne Crua → Assada' },
+        ];
+
+        class PerlinNoise {
+            constructor(seed = Math.random() * 1000000) {
+                this.seed = seed;
+                this.perm = [];
+                for (let i = 0; i < 256; i++) this.perm[i] = i;
+                this.shuffle();
+                this.perm = this.perm.concat(this.perm);
+            }
+
+            shuffle() {
+                let rng = this.seed;
+                for (let i = 255; i > 0; i--) {
+                    rng = (rng * 9301 + 49297) % 233280;
+                    const j = Math.floor((rng / 233280) * (i + 1));
+                    [this.perm[i], this.perm[j]] = [this.perm[j], this.perm[i]];
+                }
+            }
+
+            fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+            lerp(t, a, b) { return a + t * (b - a); }
+            grad(hash, x) { return (hash & 1) === 0 ? x : -x; }
+
+            noise(x) {
+                x = Math.abs(x);
+                const xi = Math.floor(x) & 255;
+                const xf = x - Math.floor(x);
+                const u = this.fade(xf);
+                const a = this.grad(this.perm[xi], xf);
+                const b = this.grad(this.perm[xi + 1], xf - 1);
+                return this.lerp(u, a, b);
+            }
+
+            octaveNoise(x, octaves = 3, persistence = 0.5) {
+                let total = 0, frequency = 1, amplitude = 1, maxValue = 0;
+                for (let i = 0; i < octaves; i++) {
+                    total += this.noise(x * frequency) * amplitude;
+                    maxValue += amplitude;
+                    amplitude *= persistence;
+                    frequency *= 2;
+                }
+                return total / maxValue;
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d', { alpha: false }); // Otimização
+                this.setupCanvas();
+
+                this.seed = Math.floor(Math.random() * 1000000);
+                this.noise = new PerlinNoise(this.seed);
+                this.chunks = new Map();
+
+                this.player = {
+                    x: 0, y: 20, vx: 0, vy: 0, onGround: false,
+                    health: 10, maxHealth: 10,
+                    hunger: 10, maxHunger: 10
+                };
+
+                this.inventory = new Map();
+                this.selectedSlot = 0;
+                this.inventoryOpen = false;
+                this.furnaceOpen = false;
+
+                this.camera = { x: 0, y: 0 };
+                this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0 };
+                this.keys = { left: false, right: false, jump: false, sprint: false };
+                this.blocksMined = 0;
+
+                // Multiplayer
+                this.peer = null;
+                this.connections = [];
+                this.players = new Map();
+                this.multiplayerConnected = false;
+
+                // Mobile touch tracking
+                this.mobileBreaking = false;
+                this.mobilePlacing = false;
+
+                this.setupControls();
+                this.spawnPlayer();
+                this.updateHealthHunger();
+                this.updateHotbar();
+                
+                this.inventory.set(30, 5);
+                
+                setInterval(() => this.hungerTick(), 5000);
+                setInterval(() => this.regenerateHealth(), 3000);
+                
+                // FPS otimizado
+                this.lastFrameTime = performance.now();
+                this.gameLoop();
+            }
+
+            setupCanvas() {
+                const resize = () => {
+                    this.canvas.width = window.innerWidth;
+                    this.canvas.height = window.innerHeight - 100;
+                };
+                resize();
+                window.addEventListener('resize', resize);
+            }
+
+            setupControls() {
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === 'a' || e.key === 'ArrowLeft') this.keys.left = true;
+                    if (e.key === 'd' || e.key === 'ArrowRight') this.keys.right = true;
+                    if (e.key === ' ' || e.key === 'w' || e.key === 'ArrowUp') this.keys.jump = true;
+                    if (e.key === 'Shift') this.keys.sprint = true;
+                    if (e.key === 'e' || e.key === 'E') this.toggleInventory();
+                    if (e.key === 'f' || e.key === 'F') this.eatFood();
+
+                    const num = parseInt(e.key);
+                    if (num >= 1 && num <= 9) {
+                        this.selectedSlot = num - 1;
+                        this.updateHotbar();
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    if (e.key === 'a' || e.key === 'ArrowLeft') this.keys.left = false;
+                    if (e.key === 'd' || e.key === 'ArrowRight') this.keys.right = false;
+                    if (e.key === ' ' || e.key === 'w' || e.key === 'ArrowUp') this.keys.jump = false;
+                    if (e.key === 'Shift') this.keys.sprint = false;
+                });
+
+                this.canvas.addEventListener('mousemove', (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    this.mouse.x = e.clientX - rect.left;
+                    this.mouse.y = e.clientY - rect.top;
+                    this.updateMouseWorld();
+                });
+
+                this.canvas.addEventListener('mousedown', (e) => {
+                    if (e.button === 0) this.breakBlock();
+                    else if (e.button === 2) {
+                        this.placeBlock();
+                        e.preventDefault();
+                    }
+                });
+
+                this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+            }
+
+            // Mobile break/place functions
+            mobileBreak(event) {
+                if (event) {
+                    const touch = event.touches[0];
+                    if (touch) {
+                        const rect = this.canvas.getBoundingClientRect();
+                        this.mouse.x = touch.clientX - rect.left;
+                        this.mouse.y = touch.clientY - rect.top;
+                        this.updateMouseWorld();
+                    }
+                }
+                this.breakBlock();
+            }
+
+            mobilePlace(event) {
+                if (event) {
+                    const touch = event.touches[0];
+                    if (touch) {
+                        const rect = this.canvas.getBoundingClientRect();
+                        this.mouse.x = touch.clientX - rect.left;
+                        this.mouse.y = touch.clientY - rect.top;
+                        this.updateMouseWorld();
+                    }
+                }
+                this.placeBlock();
+            }
+
+            setKey(key, value) {
+                this.keys[key] = value;
+            }
+
+            updateMouseWorld() {
+                this.mouse.worldX = Math.floor((this.mouse.x + this.camera.x) / TILE_SIZE);
+                this.mouse.worldY = Math.floor((this.mouse.y + this.camera.y) / TILE_SIZE);
+            }
+
+            getChunk(chunkX) {
+                const key = chunkX.toString();
+                if (!this.chunks.has(key)) {
+                    this.chunks.set(key, this.generateChunk(chunkX));
+                }
+                return this.chunks.get(key);
+            }
+
+            generateChunk(chunkX) {
+                const chunk = new Map();
+                const startX = chunkX * CHUNK_SIZE;
+
+                for (let localX = 0; localX < CHUNK_SIZE; localX++) {
+                    const worldX = startX + localX;
+                    const heightNoise = this.noise.octaveNoise(worldX * 0.02, 3);
+                    const surfaceY = Math.floor(40 + heightNoise * 15);
+                    const biomeNoise = this.noise.octaveNoise(worldX * 0.005, 2);
+
+                    if (biomeNoise > 0.3) {
+                        chunk.set(`${localX},${surfaceY}`, 6);
+                        for (let y = surfaceY + 1; y < surfaceY + 4; y++) chunk.set(`${localX},${y}`, 6);
+                    } else {
+                        chunk.set(`${localX},${surfaceY}`, 1);
+                        for (let y = surfaceY + 1; y < surfaceY + 4; y++) chunk.set(`${localX},${y}`, 2);
+                    }
+
+                    for (let y = surfaceY + 4; y < 100; y++) {
+                        chunk.set(`${localX},${y}`, y < 80 ? 3 : 11);
+                    }
+
+                    // Minérios otimizados
+                    for (let y = surfaceY + 4; y < 100; y++) {
+                        if (chunk.get(`${localX},${y}`) === 3) {
+                            const r = Math.random();
+                            if (y > 50 && r < 0.015) chunk.set(`${localX},${y}`, 7);
+                            else if (y > 60 && r < 0.004) chunk.set(`${localX},${y}`, 8);
+                            else if (y > 70 && r < 0.002) chunk.set(`${localX},${y}`, 9);
+                            else if (y > 75 && r < 0.0004) chunk.set(`${localX},${y}`, 10);
+                        }
+                    }
+
+                    // Árvores reduzidas
+                    if (biomeNoise <= 0.3 && Math.random() < 0.06) {
+                        const h = 4 + Math.floor(Math.random() * 2);
+                        for (let dy = 1; dy <= h; dy++) chunk.set(`${localX},${surfaceY - dy}`, 4);
+                        const topY = surfaceY - h;
+                        for (let dy = -1; dy < 1; dy++) {
+                            for (let dx = -1; dx <= 1; dx++) {
+                                if (localX + dx >= 0 && localX + dx < CHUNK_SIZE) {
+                                    const key = `${localX + dx},${topY + dy}`;
+                                    if (!chunk.has(key) || chunk.get(key) === 0) chunk.set(key, 5);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                return chunk;
+            }
+
+            getBlock(worldX, worldY) {
+                if (worldY < 0 || worldY >= 100) return 0;
+                const chunkX = Math.floor(worldX / CHUNK_SIZE);
+                const localX = ((worldX % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+                const chunk = this.getChunk(chunkX);
+                return chunk.get(`${localX},${worldY}`) || 0;
+            }
+
+            setBlock(worldX, worldY, blockId) {
+                if (worldY < 0 || worldY >= 100) return;
+                const chunkX = Math.floor(worldX / CHUNK_SIZE);
+                const localX = ((worldX % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+                const chunk = this.getChunk(chunkX);
+                if (blockId === 0) chunk.delete(`${localX},${worldY}`);
+                else chunk.set(`${localX},${worldY}`, blockId);
+                this.broadcastBlockChange(worldX, worldY, blockId);
+            }
+
+            isSolid(worldX, worldY) {
+                return this.getBlock(worldX, worldY) !== 0;
+            }
+
+            spawnPlayer() {
+                for (let y = 0; y < 100; y++) {
+                    if (this.isSolid(Math.floor(this.player.x), y)) {
+                        this.player.y = y - PLAYER_HEIGHT;
+                        break;
+                    }
+                }
+            }
+
+            updatePlayer(dt) {
+                const speed = this.keys.sprint ? RUN_SPEED : WALK_SPEED;
+                let targetVx = 0;
+                if (this.keys.left) targetVx = -speed;
+                if (this.keys.right) targetVx = speed;
+
+                this.player.vx = this.player.vx * 0.7 + targetVx * 0.3;
+                this.player.x += this.player.vx * dt;
+                this.checkHorizontalCollision();
+
+                if (this.keys.jump && this.player.onGround) {
+                    this.player.vy = -JUMP_STRENGTH;
+                    this.player.onGround = false;
+                }
+
+                if (!this.player.onGround) {
+                    this.player.vy += GRAVITY * dt;
+                    this.player.vy = Math.min(MAX_FALL_SPEED, this.player.vy);
+                } else {
+                    this.player.vy = 0;
+                }
+
+                this.player.y += this.player.vy * dt;
+                this.checkVerticalCollision();
+
+                if (this.multiplayerConnected) this.broadcastPosition();
+            }
+
+            checkHorizontalCollision() {
+                const checkPoints = [this.player.y, this.player.y + PLAYER_HEIGHT * 0.5, this.player.y + PLAYER_HEIGHT - 0.1];
+                
+                for (const y of checkPoints) {
+                    const rightX = Math.floor(this.player.x + PLAYER_WIDTH / 2);
+                    if (this.isSolid(rightX, Math.floor(y))) {
+                        this.player.x = rightX - PLAYER_WIDTH / 2 - 0.01;
+                        this.player.vx = 0;
+                        break;
+                    }
+
+                    const leftX = Math.floor(this.player.x - PLAYER_WIDTH / 2);
+                    if (this.isSolid(leftX, Math.floor(y))) {
+                        this.player.x = leftX + 1 + PLAYER_WIDTH / 2;
+                        this.player.vx = 0;
+                        break;
+                    }
+                }
+            }
+
+            checkVerticalCollision() {
+                this.player.onGround = false;
+                const footY = Math.floor(this.player.y + PLAYER_HEIGHT);
+                const checkX = [this.player.x - PLAYER_WIDTH / 2 + 0.1, this.player.x, this.player.x + PLAYER_WIDTH / 2 - 0.1];
+
+                for (const x of checkX) {
+                    if (this.isSolid(Math.floor(x), footY)) {
+                        this.player.y = footY - PLAYER_HEIGHT;
+                        this.player.vy = 0;
+                        this.player.onGround = true;
+                        break;
+                    }
+                }
+
+                const headY = Math.floor(this.player.y);
+                for (const x of checkX) {
+                    if (this.isSolid(Math.floor(x), headY)) {
+                        this.player.y = headY + 1;
+                        this.player.vy = 0;
+                        break;
+                    }
+                }
+            }
+
+            updateCamera() {
+                const targetX = this.player.x * TILE_SIZE - this.canvas.width / 2;
+                const targetY = this.player.y * TILE_SIZE - this.canvas.height / 2;
+                this.camera.x = Math.floor(this.camera.x * 0.9 + targetX * 0.1);
+                this.camera.y = Math.floor(this.camera.y * 0.9 + targetY * 0.1);
+                this.camera.y = Math.max(0, Math.min(100 * TILE_SIZE - this.canvas.height, this.camera.y));
+            }
+
+            breakBlock() {
+                const wx = this.mouse.worldX;
+                const wy = this.mouse.worldY;
+                const dist = Math.sqrt(Math.pow(wx - this.player.x, 2) + Math.pow(wy - this.player.y, 2));
+
+                if (dist <= 5) {
+                    const blockId = this.getBlock(wx, wy);
+                    if (blockId !== 0 && blockId !== 11) {
+                        if (blockId === 15) {
+                            this.openFurnace();
+                            return;
+                        }
+                        this.setBlock(wx, wy, 0);
+                        this.inventory.set(blockId, (this.inventory.get(blockId) || 0) + 1);
+                        this.blocksMined++;
+                        if (Math.random() < 0.03) this.inventory.set(31, (this.inventory.get(31) || 0) + 1);
+                        this.updateHotbar();
+                    }
+                }
+            }
+
+            placeBlock() {
+                const wx = this.mouse.worldX;
+                const wy = this.mouse.worldY;
+                const dist = Math.sqrt(Math.pow(wx - this.player.x, 2) + Math.pow(wy - this.player.y, 2));
+
+                if (dist <= 5) {
+                    const selectedItem = this.getSelectedItem();
+                    if (selectedItem && ITEM_TYPES[selectedItem]?.placeable) {
+                        // Verifica se já existe um bloco nesta posição
+                        if (this.getBlock(wx, wy) !== 0) {
+                            return; // Não pode colocar bloco onde já tem outro
+                        }
+
+                        // Calcula os limites do jogador com margem de segurança
+                        const px_min = this.player.x - PLAYER_WIDTH / 2;
+                        const px_max = this.player.x + PLAYER_WIDTH / 2;
+                        const py_min = this.player.y;
+                        const py_max = this.player.y + PLAYER_HEIGHT;
+
+                        // Verifica se o bloco colidiria com o jogador
+                        // Usa margens mais estritas para evitar falsos positivos
+                        const blockLeft = wx;
+                        const blockRight = wx + 1;
+                        const blockTop = wy;
+                        const blockBottom = wy + 1;
+
+                        const blockCollides = 
+                            blockRight > px_min + 0.01 && 
+                            blockLeft < px_max - 0.01 && 
+                            blockBottom > py_min + 0.01 && 
+                            blockTop < py_max - 0.01;
+
+                        if (!blockCollides) {
+                            const qty = this.inventory.get(selectedItem) || 0;
+                            if (qty > 0) {
+                                this.setBlock(wx, wy, selectedItem);
+                                this.inventory.set(selectedItem, qty - 1);
+                                if (this.inventory.get(selectedItem) === 0) this.inventory.delete(selectedItem);
+                                this.updateHotbar();
+                            }
+                        }
+                    }
+                }
+            }
+
+            getSelectedItem() {
+                const items = Array.from(this.inventory.keys());
+                return items[this.selectedSlot] || null;
+            }
+
+            eatFood() {
+                const selectedItem = this.getSelectedItem();
+                if (selectedItem && ITEM_TYPES[selectedItem]?.type === 'food') {
+                    const qty = this.inventory.get(selectedItem) || 0;
+                    if (qty > 0) {
+                        this.inventory.set(selectedItem, qty - 1);
+                        if (this.inventory.get(selectedItem) === 0) this.inventory.delete(selectedItem);
+                        this.player.hunger = Math.min(this.player.maxHunger, this.player.hunger + ITEM_TYPES[selectedItem].hunger);
+                        this.updateHotbar();
+                        this.updateHealthHunger();
+                    }
+                }
+            }
+
+            hungerTick() {
+                if (this.player.hunger > 0) {
+                    this.player.hunger = Math.max(0, this.player.hunger - 0.5);
+                    this.updateHealthHunger();
+                }
+                if (this.player.hunger === 0) {
+                    this.player.health = Math.max(0, this.player.health - 0.5);
+                    this.updateHealthHunger();
+                }
+            }
+
+            regenerateHealth() {
+                if (this.player.hunger >= 6 && this.player.health < this.player.maxHealth) {
+                    this.player.health = Math.min(this.player.maxHealth, this.player.health + 0.5);
+                    this.updateHealthHunger();
+                }
+            }
+
+            updateHealthHunger() {
+                const healthBar = document.getElementById('healthBar');
+                const hungerBar = document.getElementById('hungerBar');
+                
+                if (!healthBar || !hungerBar) return;
+                
+                healthBar.innerHTML = '';
+                for (let i = 0; i < this.player.maxHealth; i++) {
+                    const heart = document.createElement('div');
+                    heart.className = 'heart' + (i < Math.floor(this.player.health) ? '' : ' empty');
+                    healthBar.appendChild(heart);
+                }
+
+                hungerBar.innerHTML = '';
+                for (let i = 0; i < this.player.maxHunger; i++) {
+                    const food = document.createElement('div');
+                    food.className = 'food' + (i < Math.floor(this.player.hunger) ? '' : ' empty');
+                    hungerBar.appendChild(food);
+                }
+            }
+
+            updateHotbar() {
+                const hotbar = document.getElementById('hotbar');
+                hotbar.innerHTML = '';
+                
+                const items = Array.from(this.inventory.entries());
+                for (let i = 0; i < Math.min(9, items.length); i++) {
+                    const [id, qty] = items[i];
+                    const slot = document.createElement('div');
+                    slot.className = 'hotbar-slot' + (i === this.selectedSlot ? ' selected' : '');
+                    
+                    const itemInfo = ITEM_TYPES[id];
+                    let icon = '';
+                    if (itemInfo.type === 'weapon') icon = '⚔️';
+                    else if (itemInfo.type === 'tool') icon = '⛏️';
+                    else if (itemInfo.type === 'food') icon = '🍖';
+                    
+                    slot.textContent = `${i + 1}.${icon}${itemInfo.name}:${qty}`;
+                    slot.onclick = () => {
+                        this.selectedSlot = i;
+                        this.updateHotbar();
+                    };
+                    hotbar.appendChild(slot);
+                }
+            }
+
+            toggleInventory() {
+                this.inventoryOpen = !this.inventoryOpen;
+                const modal = document.getElementById('inventoryModal');
+                modal.style.display = this.inventoryOpen ? 'flex' : 'none';
+                if (this.inventoryOpen) this.updateInventoryUI();
+            }
+
+            updateInventoryUI() {
+                const invList = document.getElementById('inventoryList');
+                invList.innerHTML = '';
+                
+                for (const [id, qty] of this.inventory) {
+                    const item = document.createElement('div');
+                    item.className = 'inventory-item';
+                    item.innerHTML = `<span>${ITEM_TYPES[id].name}</span><span>${qty}</span>`;
+                    invList.appendChild(item);
+                }
+
+                if (this.inventory.size === 0) {
+                    invList.innerHTML = '<div style="color: #888;">Vazio</div>';
+                }
+
+                const craftList = document.getElementById('craftList');
+                craftList.innerHTML = '';
+
+                for (const recipe of RECIPES) {
+                    const div = document.createElement('div');
+                    div.className = 'craft-recipe';
+                    
+                    let canCraft = true;
+                    for (const [id, qty] of recipe.input) {
+                        if ((this.inventory.get(id) || 0) < qty) {
+                            canCraft = false;
+                            break;
+                        }
+                    }
+
+                    div.innerHTML = `
+                        <span style="flex: 1;">${recipe.name}</span>
+                        <button class="craft-btn" ${!canCraft ? 'disabled' : ''} 
+                                onclick="game.craft(${JSON.stringify(recipe).replace(/"/g, '&quot;')})">
+                            ${canCraft ? '✓' : '✗'}
+                        </button>
+                    `;
+                    craftList.appendChild(div);
+                }
+            }
+
+            craft(recipe) {
+                let canCraft = true;
+                for (const [id, qty] of recipe.input) {
+                    if ((this.inventory.get(id) || 0) < qty) {
+                        canCraft = false;
+                        break;
+                    }
+                }
+
+                if (canCraft) {
+                    for (const [id, qty] of recipe.input) {
+                        this.inventory.set(id, this.inventory.get(id) - qty);
+                        if (this.inventory.get(id) === 0) this.inventory.delete(id);
+                    }
+
+                    const [resultId, resultQty] = recipe.output;
+                    this.inventory.set(resultId, (this.inventory.get(resultId) || 0) + resultQty);
+                    this.updateInventoryUI();
+                    this.updateHotbar();
+                }
+            }
+
+            openFurnace() {
+                this.furnaceOpen = true;
+                document.getElementById('furnaceModal').style.display = 'flex';
+                this.updateFurnaceUI();
+            }
+
+            closeFurnace() {
+                this.furnaceOpen = false;
+                document.getElementById('furnaceModal').style.display = 'none';
+            }
+
+            updateFurnaceUI() {
+                const recipesDiv = document.getElementById('furnaceRecipes');
+                recipesDiv.innerHTML = '';
+
+                for (const recipe of FURNACE_RECIPES) {
+                    const div = document.createElement('div');
+                    div.className = 'craft-recipe';
+                    
+                    const hasInput = (this.inventory.get(recipe.input) || 0) > 0;
+                    const hasFuel = (this.inventory.get(7) || 0) > 0;
+
+                    div.innerHTML = `
+                        <span style="flex: 1;">${recipe.name}</span>
+                        <button class="craft-btn" ${!hasInput || !hasFuel ? 'disabled' : ''} 
+                                onclick="game.smelt(${recipe.input}, ${recipe.output})">
+                            ${hasInput && hasFuel ? '🔥' : '✗'}
+                        </button>
+                    `;
+                    recipesDiv.appendChild(div);
+                }
+            }
+
+            smelt(inputId, outputId) {
+                if ((this.inventory.get(inputId) || 0) > 0 && (this.inventory.get(7) || 0) > 0) {
+                    this.inventory.set(inputId, this.inventory.get(inputId) - 1);
+                    if (this.inventory.get(inputId) === 0) this.inventory.delete(inputId);
+                    
+                    this.inventory.set(7, this.inventory.get(7) - 1);
+                    if (this.inventory.get(7) === 0) this.inventory.delete(7);
+
+                    this.inventory.set(outputId, (this.inventory.get(outputId) || 0) + 1);
+                    this.updateFurnaceUI();
+                    this.updateHotbar();
+                }
+            }
+
+            toggleMultiplayer() {
+                const modal = document.getElementById('multiplayerModal');
+                modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+            }
+
+            connectMultiplayer() {
+                const playerName = document.getElementById('playerName').value || 'Jogador' + Math.floor(Math.random() * 1000);
+                const roomCode = document.getElementById('roomCode').value;
+
+                if (!this.peer) {
+                    this.peer = new Peer({
+                        config: {
+                            iceServers: [
+                                { urls: 'stun:stun.l.google.com:19302' },
+                                { urls: 'stun:stun1.l.google.com:19302' }
+                            ]
+                        }
+                    });
+                    
+                    this.peer.on('open', (id) => {
+                        this.roomCode = roomCode || id;
+                        document.getElementById('roomCode').value = this.roomCode;
+                        
+                        if (roomCode) {
+                            const conn = this.peer.connect(roomCode);
+                            this.setupConnection(conn);
+                        }
+                        
+                        this.multiplayerConnected = true;
+                        document.getElementById('playerList').innerHTML = `<div style="color: #00FF00;">✅ Conectado! Código: ${this.roomCode}</div>`;
+                        alert('✅ Conectado! Código: ' + this.roomCode);
+                    });
+
+                    this.peer.on('connection', (conn) => this.setupConnection(conn));
+                    this.peer.on('error', (err) => alert('❌ Erro: ' + err.message));
+                }
+            }
+
+            setupConnection(conn) {
+                this.connections.push(conn);
+                conn.on('open', () => conn.send({ type: 'join', x: this.player.x, y: this.player.y }));
+                conn.on('data', (data) => {
+                    if (data.type === 'join') {
+                        this.players.set(conn.peer, { x: data.x, y: data.y });
+                    } else if (data.type === 'position') {
+                        if (this.players.has(conn.peer)) {
+                            this.players.get(conn.peer).x = data.x;
+                            this.players.get(conn.peer).y = data.y;
+                        }
+                    } else if (data.type === 'block') {
+                        this.setBlock(data.x, data.y, data.blockId);
+                    }
+                });
+                conn.on('close', () => this.players.delete(conn.peer));
+            }
+
+            broadcastPosition() {
+                const data = { type: 'position', x: this.player.x, y: this.player.y };
+                for (const conn of this.connections) {
+                    if (conn.open) conn.send(data);
+                }
+            }
+
+            broadcastBlockChange(x, y, blockId) {
+                const data = { type: 'block', x: x, y: y, blockId: blockId };
+                for (const conn of this.connections) {
+                    if (conn.open) conn.send(data);
+                }
+            }
+
+            disconnectMultiplayer() {
+                if (this.peer) this.peer.destroy();
+                this.peer = null;
+                this.connections = [];
+                this.players.clear();
+                this.multiplayerConnected = false;
+                document.getElementById('playerList').innerHTML = 'Desconectado';
+                alert('❌ Desconectado');
+            }
+
+            saveWorld() {
+                const saveData = {
+                    seed: this.seed,
+                    player: this.player,
+                    inventory: Array.from(this.inventory.entries()),
+                    chunks: Array.from(this.chunks.entries()).map(([key, chunk]) => [key, Array.from(chunk.entries())]),
+                    blocksMined: this.blocksMined
+                };
+                localStorage.setItem('minecraft2d_save', JSON.stringify(saveData));
+                alert('✅ Salvo!');
+            }
+
+            loadWorld() {
+                const saveData = localStorage.getItem('minecraft2d_save');
+                if (!saveData) {
+                    alert('❌ Nenhum save!');
+                    return;
+                }
+                try {
+                    const data = JSON.parse(saveData);
+                    this.seed = data.seed;
+                    this.noise = new PerlinNoise(this.seed);
+                    this.player = data.player;
+                    this.inventory = new Map(data.inventory);
+                    this.chunks = new Map(data.chunks.map(([key, entries]) => [key, new Map(entries)]));
+                    this.blocksMined = data.blocksMined || 0;
+                    this.updateHotbar();
+                    this.updateHealthHunger();
+                    alert('✅ Carregado!');
+                } catch (e) {
+                    alert('❌ Erro ao carregar!');
+                }
+            }
+
+            render() {
+                // Renderização otimizada
+                this.ctx.fillStyle = '#87CEEB';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                const playerChunk = Math.floor(this.player.x / CHUNK_SIZE);
+                const startY = Math.max(0, Math.floor(this.camera.y / TILE_SIZE) - 1);
+                const endY = Math.min(100, Math.ceil((this.camera.y + this.canvas.height) / TILE_SIZE) + 1);
+
+                // Renderizar apenas chunks visíveis
+                for (let offset = -RENDER_DISTANCE; offset <= RENDER_DISTANCE; offset++) {
+                    const chunkX = playerChunk + offset;
+                    const chunk = this.getChunk(chunkX);
+                    const startX = chunkX * CHUNK_SIZE;
+
+                    for (let localX = 0; localX < CHUNK_SIZE; localX++) {
+                        const worldX = startX + localX;
+                        const screenX = worldX * TILE_SIZE - this.camera.x;
+
+                        if (screenX < -TILE_SIZE || screenX > this.canvas.width) continue;
+
+                        for (let y = startY; y < endY; y++) {
+                            const blockId = chunk.get(`${localX},${y}`);
+                            if (blockId && ITEM_TYPES[blockId]) {
+                                const screenY = y * TILE_SIZE - this.camera.y;
+                                this.ctx.fillStyle = ITEM_TYPES[blockId].color;
+                                this.ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                                
+                                // Borda apenas no bloco sob mouse
+                                if (worldX === this.mouse.worldX && y === this.mouse.worldY) {
+                                    this.ctx.strokeStyle = '#FFF';
+                                    this.ctx.lineWidth = 2;
+                                    this.ctx.strokeRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Jogador principal
+                this.renderPlayer(this.player.x, this.player.y, '#FF1493');
+
+                // Outros jogadores
+                for (const [id, player] of this.players) {
+                    this.renderPlayer(player.x, player.y, '#00CED1');
+                }
+
+                // Stats
+                document.getElementById('statsText').innerHTML = `X:${Math.floor(this.player.x)} Y:${Math.floor(this.player.y)} | ${this.blocksMined}⛏️${this.multiplayerConnected ? ' | 🟢' : ''}`;
+            }
+
+            renderPlayer(x, y, color) {
+                const px = x * TILE_SIZE - this.camera.x;
+                const py = y * TILE_SIZE - this.camera.y;
+                const pw = PLAYER_WIDTH * TILE_SIZE;
+                const ph = PLAYER_HEIGHT * TILE_SIZE;
+
+                this.ctx.fillStyle = color;
+                this.ctx.fillRect(px - pw / 2, py, pw, ph);
+                this.ctx.strokeStyle = '#000';
+                this.ctx.lineWidth = 2;
+                this.ctx.strokeRect(px - pw / 2, py, pw, ph);
+
+                const hs = pw * 0.8;
+                this.ctx.fillStyle = '#FFB6C1';
+                this.ctx.fillRect(px - hs / 2, py - hs, hs, hs);
+                this.ctx.strokeRect(px - hs / 2, py - hs, hs, hs);
+
+                this.ctx.fillStyle = '#000';
+                this.ctx.fillRect(px - 8, py - hs / 2 - 2, 4, 4);
+                this.ctx.fillRect(px + 4, py - hs / 2 - 2, 4, 4);
+            }
+
+            gameLoop() {
+                const now = performance.now();
+                const dt = Math.min((now - this.lastFrameTime) / 1000, 0.05);
+                this.lastFrameTime = now;
+
+                this.updatePlayer(dt);
+                this.updateCamera();
+                this.updateMouseWorld();
+                this.render();
+
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+        const game = new Game();
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('✅ Service Worker registrado'))
+                    .catch(err => console.log('❌ Erro no Service Worker:', err));
+            });
+        }
+
+        // PWA Install Prompt
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Mostrar botão de instalação após 3 segundos
+            setTimeout(() => {
+                if (confirm('📱 Quer instalar Minecraft 2D como aplicativo?')) {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then((choiceResult) => {
+                        if (choiceResult.outcome === 'accepted') {
+                            console.log('✅ App instalado!');
+                        }
+                        deferredPrompt = null;
+                    });
+                }
+            }, 3000);
+        });
+    </script>
+</body>
+</html>
